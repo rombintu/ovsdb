@@ -1,3 +1,3 @@
-module github.com/greenpau/ovsdb
+module github.com/rombintu/ovsdb
 
-go 1.20
+go 1.25.5
