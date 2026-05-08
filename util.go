@@ -23,12 +23,35 @@ import (
 	"strings"
 )
 
-func parseSocket(s string) (string, string, error) {
-	if strings.HasPrefix(s, "unix") {
-		arr := strings.Split(s, ":")
-		return arr[0], arr[1], nil
+// parseSocket parses connection string and returns protocol and address
+// Supports formats:
+//   - "/path/to/socket" (Unix socket, backward compatible)
+//   - "unix:/path/to/socket" (Unix socket explicit)
+//   - "tcp:host:port" (TCP connection)
+//   - "tcp:192.168.1.1:6641" (TCP with IP)
+//   - "tcp:[2001:db8::1]:6641" (TCP with IPv6)
+func parseSocket(s string) (protocol string, address string, err error) {
+	// Check for explicit protocol prefix
+	if strings.Contains(s, ":") {
+		parts := strings.SplitN(s, ":", 2)
+		protocol = parts[0]
+		address = parts[1]
+
+		switch protocol {
+		case "unix":
+			// Unix socket
+			return "unix", address, nil
+		case "tcp":
+			// TCP connection
+			return "tcp", address, nil
+		default:
+			// Unknown protocol, assume Unix socket for backward compatibility
+			return "unix", s, nil
+		}
 	}
-	return "tcp", s, nil
+
+	// No protocol specified, assume Unix socket (backward compatible)
+	return "unix", s, nil
 }
 
 func encodeString(s string) (string, error) {

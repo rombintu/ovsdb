@@ -44,7 +44,12 @@ type Client struct {
 	closed     bool
 }
 
-// NewClient TODO
+// NewClient creates a new OVSDB client
+// endpoint formats:
+//   - "/path/to/socket" (Unix socket, backward compatible)
+//   - "unix:/path/to/socket" (Unix socket explicit)
+//   - "tcp:localhost:6641" (TCP connection)
+//   - "tcp:192.168.1.1:6641" (TCP with IP)
 func NewClient(s string, t int) (Client, error) {
 	cli := Client{}
 	cli.Endpoint = s
@@ -52,11 +57,16 @@ func NewClient(s string, t int) (Client, error) {
 	cli.MaxRetries = 2
 	cli.Schemas = make(map[string]Schema)
 	cli.References = make(map[string]map[string]map[string]string)
-	// send only channel
 	cli.txQueue = make(chan Request, 1)
-	// receive only channels
 	cli.rxQueue = make(chan Response, 1)
 	cli.errQueue = make(chan error, 1)
+
+	// Validate endpoint before starting goroutine
+	_, _, err := parseSocket(s)
+	if err != nil {
+		return cli, fmt.Errorf("invalid endpoint format: %v", err)
+	}
+
 	go ovsdbMessenger(cli.Endpoint, cli.Timeout, cli.txQueue, cli.rxQueue, cli.errQueue)
 	err := <-cli.errQueue
 	return cli, err //nolint:govet
