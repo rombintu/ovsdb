@@ -68,8 +68,8 @@ func NewClient(s string, t int) (Client, error) {
 	}
 
 	go ovsdbMessenger(cli.Endpoint, cli.Timeout, cli.txQueue, cli.rxQueue, cli.errQueue)
-	err := <-cli.errQueue
-	return cli, err //nolint:govet
+	errQu := <-cli.errQueue
+	return cli, errQu
 }
 
 // Close TODO
